@@ -28,13 +28,32 @@ async function run() {
         await client.connect();
 
         const servicesCollection = client.db('serviceDB').collection('services')
+        const reviewsCollection = client.db("reviewDB").collection("reviews");
 
-        app.post('/services', async(req, res)=>{
-          const newService = req.body;
-          console.log(newService)
-          const result = await servicesCollection.insertOne(newService) 
-          res.send(result);
+        app.post('/services', async (req, res) => {
+            const newService = req.body;
+            console.log(newService)
+            const result = await servicesCollection.insertOne(newService)
+            res.send(result);
         })
+        app.post('/reviews', async (req, res) => {
+            const review = req.body;
+            review.date = new Date().toISOString();
+            const result = await reviewsCollection.insertOne(review);
+            res.send(result);
+        });
+
+        app.get('/services', async (req, res) => {
+            const cursor = servicesCollection.find();
+            const result = await cursor.toArray();
+            res.send(result);
+        })
+
+        app.get('/reviews', async(req, res) => {
+            const cursor = reviewsCollection.find();
+            const result = await cursor.toArray();
+            res.send(result);
+        });
 
 
         // Send a ping to confirm a successful connection
