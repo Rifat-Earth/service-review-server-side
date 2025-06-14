@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors')
 const app = express();
 const port = process.env.PORT || 3000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config()
 
 app.use(cors());
@@ -49,12 +49,40 @@ async function run() {
             res.send(result);
         })
 
-        app.get('/reviews', async(req, res) => {
-            const cursor = reviewsCollection.find();
-            const result = await cursor.toArray();
+        app.get('/reviews', async (req, res) => {
+            const serviceId = req.query.serviceId;
+            const query = serviceId ? { serviceId } : {};
+            const result = await reviewsCollection.find(query).sort({ date: -1 }).toArray();
             res.send(result);
         });
 
+        app.delete('/services/:id', async(req, res) => {
+            const id = req.params.id;
+            const userEmail = req.headers['user-email'];
+
+            const service = await servicesCollection.findOne({ _id: new ObjectId(id) });
+
+            if (!service) return res.status(404).send({ error: 'Not found' });
+
+            if (service.email !== userEmail) {
+                return res.status(403).send({ error: 'Unauthorized' });
+            }
+
+            const result = await servicesCollection.deleteOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
+
+          app.put('/services/:id', async (req, res) => {
+            const id = req.params.id;
+            const filter = { _id: new ObjectId(id) }
+            const options = { upsert: true }
+            const updatedService = req.body;
+            const updatedDoc = {
+                $set: updatedService
+            }
+            const result = await servicesCollection.updateOne(filter, updatedDoc, options);
+            res.send(result);
+        })
 
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
