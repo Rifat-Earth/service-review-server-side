@@ -43,6 +43,19 @@ async function run() {
             res.send(result);
         });
 
+         app.get('/services', async (req, res) => {
+            try {
+                const cursor = servicesCollection
+                    .find({})
+                    .limit(6);             
+                const result = await cursor.toArray();
+                res.send(result);
+            } catch (error) {
+                console.error('Error fetching featured services', error);
+                res.status(500).send({ message: 'Failed to fetch featured services' });
+            }
+        });
+
         app.get('/services', async (req, res) => {
             const cursor = servicesCollection.find();
             const result = await cursor.toArray();
