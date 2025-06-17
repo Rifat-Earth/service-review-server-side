@@ -43,24 +43,25 @@ async function run() {
             res.send(result);
         });
 
-         app.get('/services', async (req, res) => {
-            try {
-                const cursor = servicesCollection
-                    .find({})
-                    .limit(6);             
-                const result = await cursor.toArray();
-                res.send(result);
-            } catch (error) {
-                console.error('Error fetching featured services', error);
-                res.status(500).send({ message: 'Failed to fetch featured services' });
-            }
-        });
-
         app.get('/services', async (req, res) => {
-            const cursor = servicesCollection.find();
-            const result = await cursor.toArray();
-            res.send(result);
-        })
+            const { search = '', category } = req.query;
+            const query = {};
+
+            if (search) {
+                query.$or = [
+                    { title: { $regex: search, $options: 'i' } },
+                    { category: { $regex: search, $options: 'i' } },
+                    { name: { $regex: search, $options: 'i' } },
+                ];
+            }
+
+            if (category && category !== 'All') {
+                query.category = category;
+            }
+
+            const services = await servicesCollection.find(query).toArray();
+            res.send(services);
+        });
 
         app.get('/reviews', async (req, res) => {
             const serviceId = req.query.serviceId;
@@ -69,7 +70,7 @@ async function run() {
             res.send(result);
         });
 
-        app.delete('/services/:id', async(req, res) => {
+        app.delete('/services/:id', async (req, res) => {
             const id = req.params.id;
             const userEmail = req.headers['user-email'];
 
@@ -85,7 +86,7 @@ async function run() {
             res.send(result);
         });
 
-          app.put('/services/:id', async (req, res) => {
+        app.put('/services/:id', async (req, res) => {
             const id = req.params.id;
             const filter = { _id: new ObjectId(id) }
             const options = { upsert: true }
