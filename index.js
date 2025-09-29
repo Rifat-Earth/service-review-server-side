@@ -9,8 +9,6 @@ app.use(cors());
 app.use(express.json());
 
 
-
-
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.hols6da.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
@@ -67,6 +65,13 @@ async function run() {
             const serviceId = req.query.serviceId;
             const query = serviceId ? { serviceId } : {};
             const result = await reviewsCollection.find(query).sort({ date: -1 }).toArray();
+            res.send(result);
+        });
+
+        app.get("/reviews/:email", async (req, res) => {
+            const email = req.params.email;
+            const query = { reviewerEmail: email };
+            const result = await reviewsCollection.find(query).toArray();
             res.send(result);
         });
 
